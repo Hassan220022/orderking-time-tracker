@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Time Tracker",
+    "slug": "time-tracker",
+    "version": "1.0.0",
+    "scheme": "timetracker",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "eg.orderking.timetracker", "infoPlist": { "ITSAppUsesNonExemptEncryption": false } },
+    "android": { "package": "eg.orderking.timetracker", "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#103b30" } },
+    "web": { "bundler": "metro", "output": "single", "favicon": "./assets/icon.png" },
+    "plugins": ["expo-secure-store", "expo-notifications", ["expo-image-picker", { "photosPermission": "Choose a profile photo for Time Tracker.", "cameraPermission": false, "microphonePermission": false }]]
+  }
+}

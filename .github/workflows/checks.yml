@@ -1,0 +1,35 @@
+name: Build and check
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [backend, dashboard, mobile]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+      - run: npm ci
+      - if: matrix.project == 'backend'
+        run: npm run build && npm test
+      - if: matrix.project == 'dashboard'
+        run: |
+          npm run build
+          npx playwright install --with-deps chromium
+          npm test
+      - if: matrix.project == 'mobile'
+        run: |
+          npx tsc --noEmit
+          npm test --if-present
