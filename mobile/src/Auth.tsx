@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -307,7 +307,9 @@ export function AuthScreen({
             )}
           </View>
           <View style={[styles.between, { flexWrap: 'wrap' }]}>
-            <Small>Employee workspace</Small>
+            <Small>
+              <Text>Employee workspace</Text>
+            </Small>
             <Chip label="Africa / Cairo" />
           </View>
         </View>

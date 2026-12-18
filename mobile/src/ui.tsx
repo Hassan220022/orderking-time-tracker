@@ -1,8 +1,12 @@
-import React, { createContext, useContext, useEffect, useRef } from 'react';
+import type React from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  Platform,
   Pressable,
+  RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -71,6 +75,42 @@ export function Icon({
       size={size}
       color={color ?? palette.text}
     />
+  );
+}
+export function ScreenBody({
+  children,
+  refresh,
+  refreshing = false,
+}: {
+  children: React.ReactNode;
+  refresh?: () => void;
+  refreshing?: boolean;
+}) {
+  const p = usePalette();
+  return (
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={{
+        alignItems: 'center',
+        paddingHorizontal: 16,
+        paddingTop: 18,
+        // The iOS 26 tab bar floats over the scroll view; keep the last row
+        // scrollable clear of the glass bar and home indicator.
+        paddingBottom: Platform.OS === 'ios' ? 101 : 18,
+      }}
+      refreshControl={
+        refresh ? (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={refresh}
+            tintColor={p.forest}
+            colors={[p.forest]}
+          />
+        ) : undefined
+      }
+    >
+      <View style={{ width: '100%', maxWidth: 580, gap: 15 }}>{children}</View>
+    </ScrollView>
   );
 }
 export function Small({

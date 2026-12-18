@@ -1,4 +1,3 @@
-import React from 'react';
 import { View } from 'react-native';
 import { Host, RNHostView, TabView, VStack } from '@expo/ui/swift-ui';
 import {

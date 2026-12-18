@@ -9,7 +9,7 @@ import {
   LoaderCircle,
   X,
 } from 'lucide-react';
-import { type Status } from './api';
+import type { Status } from './api';
 
 export function Badge({
   status,
@@ -89,7 +89,7 @@ export function Failure({
       <strong>Something went wrong</strong>
       <p>{error}</p>
       {onRetry && (
-        <button className="btn btn-neutral" onClick={onRetry}>
+        <button type="button" className="btn btn-neutral" onClick={onRetry}>
           Try again
         </button>
       )}
@@ -134,6 +134,7 @@ export function Dialog({
           <p id="modal-desc">{desc}</p>
         </div>
         <button
+          type="button"
           className="icon-btn"
           disabled={busy}
           onClick={onClose}
@@ -165,6 +166,7 @@ export function PageButtons({
       </span>
       <div className="flex gap-2">
         <button
+          type="button"
           className="icon-btn"
           onClick={() => onChange(page - 1)}
           disabled={page <= 1}
@@ -173,6 +175,7 @@ export function PageButtons({
           <ArrowLeft size={17} />
         </button>
         <button
+          type="button"
           className="icon-btn"
           disabled={page * limit >= total}
           onClick={() => onChange(page + 1)}
@@ -210,6 +213,7 @@ export function Toast({
       )}
       <p>{notice.text}</p>
       <button
+        type="button"
         className="icon-btn"
         onClick={onClose}
         aria-label="Dismiss notification"

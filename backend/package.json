@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "start": "node dist/index.js",
     "test": "node --import tsx --test tests/*.test.ts",
-    "seed:render": "node --import tsx src/render-seed.ts"
+    "seed:render": "node --import tsx src/render-seed.ts",
+    "lint": "biome lint ."
   },
   "dependencies": {
     "@fastify/cors": "11.4.3",
@@ -24,9 +25,10 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",
-    "@types/node": "22.20.8",
+    "@types/node": "^24",
     "bcryptjs": "3.0.3",
     "tsx": "4.23.16",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "@biomejs/biome": "2.6.11"
   }
 }

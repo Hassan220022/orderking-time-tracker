@@ -3,7 +3,7 @@ import { Download, FileBarChart2 } from 'lucide-react';
 import { qs, type Report, type Employee } from './api';
 import { useQuery } from './query';
 import { addDays, compactHours, dayKey, prettyDate, startWeek } from './time';
-import { type WorkspaceProps } from './entries';
+import type { WorkspaceProps } from './entries';
 import { Busy, Empty, Failure, Skeleton } from './ui';
 
 function periodLabel(period: string, group: 'day' | 'week' | 'month') {
@@ -41,12 +41,12 @@ export function Reports({
   async function exportCSV() {
     setBusy(true);
     try {
-      const blob = await request<Blob>('/reports/export' + filter, {
+      const { blob, filename } = await request('/reports/export' + filter, {
         as: 'blob',
       });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      link.download = `time-tracker-${from}-to-${to}.csv`;
+      link.download = filename || `time-tracker-${from}-to-${to}.csv`;
       document.body.append(link);
       link.click();
       link.remove();
@@ -70,6 +70,7 @@ export function Reports({
           </p>
         </div>
         <button
+          type="button"
           className="btn btn-primary"
           onClick={() => void exportCSV()}
           disabled={!valid || busy || report.loading || !!report.error}

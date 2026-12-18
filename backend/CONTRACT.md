@@ -18,23 +18,23 @@ Recovery endpoints are disabled by default and return 503 until SMTP and the Sup
 
 ## Shifts and attendance
 
-| Method | Route                     | Input                                                             | Success                                                  |
-| ------ | ------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------- | ------ |
-| GET    | /shifts/my                | optional `from,to`, inclusive Cairo dates                         | `{items:Shift[]}`                                        |
-| GET    | /shifts                   | optional `employee_id,week,from,to` (supervisor)                  | `{items:Shift[]}`                                        |
-| POST   | /shifts                   | `{user_id,planned_start,planned_end,location}` (supervisor)       | 201 Shift                                                |
-| PATCH  | /shifts/:id               | Partial shift, optional `status:scheduled/cancelled` (supervisor) | Shift                                                    |
-| GET    | /employees                | Supervisor                                                        | `{items:Profile[]}`                                      |
-| GET    | /break-rules              | None                                                              | `{items:[{id,min_work_minutes,required_break_minutes}]}` |
-| GET    | /time-entries/current     | None                                                              | `{entry:Entry                                            | null}` |
-| POST   | /time-entries/clock-in    | None                                                              | `{entry:Entry}`                                          |
-| POST   | /time-entries/clock-out   | None                                                              | `{entry:Entry}`                                          |
-| POST   | /time-entries/:id/breaks  | None                                                              | `{entry:Entry}`                                          |
-| PATCH  | /breaks/:id/end           | None                                                              | `{entry:Entry}`                                          |
-| GET    | /time-entries/my          | `from,to,page,limit,status,open,overlaps`                         | `{items:Entry[],page,limit,total}`                       |
-| GET    | /time-entries             | Same plus `employee_id` (supervisor)                              | `{items:Entry[],page,limit,total}`                       |
-| PATCH  | /time-entries/:id         | `{clock_in,clock_out,correction_note}` (supervisor)               | `{entry:Entry}`                                          |
-| PATCH  | /time-entries/:id/approve | None (supervisor)                                                 | `{entry:Entry}`                                          |
+| Method | Route                     | Input                                                                                 | Success                                                  |
+| ------ | ------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| GET    | /shifts/my                | required `from,to`, inclusive Cairo dates (at most 367 days)                          | `{items:Shift[]}`                                        |
+| GET    | /shifts                   | required `from,to` (at most 367 days), or `week`; optional `employee_id` (supervisor) | `{items:Shift[]}`                                        |
+| POST   | /shifts                   | `{user_id,planned_start,planned_end,location}` (supervisor)                           | 201 Shift                                                |
+| PATCH  | /shifts/:id               | Partial shift, optional `status:scheduled/cancelled` (supervisor)                     | Shift                                                    |
+| GET    | /employees                | Supervisor                                                                            | `{items:Profile[]}`                                      |
+| GET    | /break-rules              | None                                                                                  | `{items:[{id,min_work_minutes,required_break_minutes}]}` |
+| GET    | /time-entries/current     | None                                                                                  | `{entry:Entry \| null}`                                  |
+| POST   | /time-entries/clock-in    | None                                                                                  | `{entry:Entry}`                                          |
+| POST   | /time-entries/clock-out   | None                                                                                  | `{entry:Entry}`                                          |
+| POST   | /time-entries/:id/breaks  | None                                                                                  | `{entry:Entry}`                                          |
+| PATCH  | /breaks/:id/end           | None                                                                                  | `{entry:Entry}`                                          |
+| GET    | /time-entries/my          | `from,to,page,limit,status,open,overlaps`                                             | `{items:Entry[],page,limit,total}`                       |
+| GET    | /time-entries             | Same plus `employee_id` (supervisor)                                                  | `{items:Entry[],page,limit,total}`                       |
+| PATCH  | /time-entries/:id         | `{clock_in,clock_out,correction_note}` (supervisor)                                   | `{entry:Entry}`                                          |
+| PATCH  | /time-entries/:id/approve | None (supervisor)                                                                     | `{entry:Entry}`                                          |
 
 Shift fields: `id,user_id,planned_start,planned_end,location,status`. Shift and clock writes use offset-aware ISO timestamps except clock-in/out and break start/end, which accept no timestamp and always use database time. Each entry contains `id,user_id,shift_id,clock_in,clock_out,status,corrected_by,correction_note,breaks,worked_minutes,break_minutes,overtime_minutes,late_minutes,break_warning,employee,shift`. Break fields: `id,time_entry_id,start_at,end_at`. Open entries and breaks have null end dates. Entry pages default to 20 and accept at most 100. Requests past the last page return an empty `items` array and the matching count. Date filtering defaults to Cairo clock-in dates; with `overlaps=true`, entries crossing into the selected dates are also included. Status is `pending`, `approved`, or `corrected`. Closing the clock automatically closes a running break.
 

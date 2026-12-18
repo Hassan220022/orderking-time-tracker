@@ -21,7 +21,7 @@ umask 077
 node --import tsx src/render-seed.ts > /absolute/private/path/time-tracker-seed.sql
 ```
 
-Use the Supabase SQL interface to apply the rendered artifact and delete it afterward. The renderer emits bcrypt hashes, not plaintext. Never commit the rendered file or place real employee data in this project. Seeded accounts need no email confirmation to sign in. Sign in as `employee1@time-tracker.example` or `manager@time-tracker.example` with the two chosen passwords. All five synthetic employee logins share the chosen local demo employee password. Replaying the fixture does not rotate existing passwords. The fixture has five employees, two prior weeks of shifts and closed work entries, upcoming shifts, multiple review states, insufficient breaks, overtime and late arrivals.
+Use the Supabase SQL interface to apply the rendered artifact and delete it afterward. The renderer emits bcrypt hashes, not plaintext. Never commit the rendered file or place real employee data in this project. Seeded accounts need no email confirmation to sign in. Sign in as `employee1@time-tracker.example` or `manager@time-tracker.example` with the two chosen passwords. All five demo employee logins share the chosen local demo employee password. Replaying the fixture does not rotate existing passwords. The fixture has five employees, two prior weeks of shifts and closed work entries, upcoming shifts, multiple review states, insufficient breaks, overtime and late arrivals.
 
 ## Design and rules
 
@@ -33,9 +33,10 @@ Use the Supabase SQL interface to apply the rendered artifact and delete it afte
 ## Verification
 
 ```sh
+npm run lint
 npm run typecheck
 npm run build
 npm test
 ```
 
-These run report/date tests and the real migration against embedded PostgreSQL with local stubs for Supabase Auth/Storage schemas. Fastify tests inject HTTP requests against a controlled transport. Hosted verification is separate and should use the supplied QA smoke command with the synthetic accounts.
+These run report/date tests and the real migration against embedded PostgreSQL with local stubs for Supabase Auth/Storage schemas. Fastify tests inject HTTP requests against a controlled transport. Hosted verification is separate and should use the supplied QA smoke command with the demo accounts.

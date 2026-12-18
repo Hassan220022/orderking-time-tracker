@@ -232,12 +232,7 @@ function EditEntry({
     </Dialog>
   );
 }
-export function Entries({
-  request,
-  revision,
-  changed,
-  failed,
-}: WorkspaceProps) {
+export function Entries({ request, revision, changed }: WorkspaceProps) {
   const monday = startWeek(dayKey());
   const [employee, setEmployee] = useState('');
   const [status, setStatus] = useState<Status | ''>('');
@@ -263,23 +258,16 @@ export function Entries({
   }, [page, result]);
   const names = new Map((people.value?.items ?? []).map((x) => [x.id, x]));
   async function save(edit: Edit, body?: unknown) {
-    try {
-      await request(
-        '/time-entries/' +
-          encodeURIComponent(edit.entry.id) +
-          (edit.kind === 'approve' ? '/approve' : ''),
-        { method: 'PATCH', body },
-      );
-      setEdit(null);
-      changed(
-        edit.kind === 'approve' ? 'Time entry approved.' : 'Correction saved.',
-      );
-    } catch (e) {
-      const message =
-        e instanceof Error ? e.message : 'Unable to update this entry.';
-      failed(message);
-      throw e;
-    }
+    await request(
+      '/time-entries/' +
+        encodeURIComponent(edit.entry.id) +
+        (edit.kind === 'approve' ? '/approve' : ''),
+      { method: 'PATCH', body },
+    );
+    setEdit(null);
+    changed(
+      edit.kind === 'approve' ? 'Time entry approved.' : 'Correction saved.',
+    );
   }
   return (
     <>
@@ -357,6 +345,7 @@ export function Entries({
             </select>
           </label>
           <button
+            type="button"
             className="btn btn-neutral"
             onClick={() => {
               setEmployee('');
@@ -447,6 +436,7 @@ export function Entries({
                         <td>
                           <div className="row-actions">
                             <button
+                              type="button"
                               className="icon-btn"
                               title="View entry details"
                               aria-label={`View entry for ${name}`}
@@ -457,6 +447,7 @@ export function Entries({
                               <ChevronRight size={16} />
                             </button>
                             <button
+                              type="button"
                               className="icon-btn"
                               title="Correct time entry"
                               aria-label={`Correct entry for ${name}`}
@@ -467,6 +458,7 @@ export function Entries({
                               <Pencil size={15} />
                             </button>
                             <button
+                              type="button"
                               className="icon-btn approve-action"
                               title="Approve time entry"
                               aria-label={`Approve entry for ${name}`}

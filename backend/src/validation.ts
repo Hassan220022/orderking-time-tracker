@@ -15,7 +15,17 @@ const date = z
 const dateWindow = { from: date.optional(), to: date.optional() };
 const ordered = (b: { from?: string; to?: string }) =>
   !(b.from && b.to && b.from > b.to);
+const shiftWindow = (b: { from?: string; to?: string }) =>
+  !!b.from &&
+  !!b.to &&
+  (Date.parse(`${b.to}T00:00:00Z`) - Date.parse(`${b.from}T00:00:00Z`)) /
+    86_400_000 <
+    367;
 const dateError = { message: 'from must be on or before to', path: ['to'] };
+const windowError = {
+  message: 'Provide from and to dates spanning no more than 367 days',
+  path: ['to'],
+};
 const isoTime = z.iso
   .datetime({ offset: true })
   .refine(
@@ -75,14 +85,18 @@ export const v = {
     content_type: z.enum(['image/jpeg', 'image/png', 'image/webp']),
     data_base64: z.base64().max(2_796_204),
   }),
-  myShifts: z.strictObject(dateWindow).refine(ordered, dateError),
+  myShifts: z
+    .strictObject(dateWindow)
+    .refine(ordered, dateError)
+    .refine(shiftWindow, windowError),
   shifts: z
     .strictObject({
       ...dateWindow,
       employee_id: id.optional(),
       week: date.optional(),
     })
-    .refine(ordered, dateError),
+    .refine(ordered, dateError)
+    .refine((b) => (b.week ? !b.from && !b.to : shiftWindow(b)), windowError),
   newShift: shift.refine(
     (b) => Date.parse(b.planned_end) > Date.parse(b.planned_start),
     { message: 'Shift end must be after shift start', path: ['planned_end'] },

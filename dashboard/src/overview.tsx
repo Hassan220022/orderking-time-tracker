@@ -146,7 +146,7 @@ export function Overview({
           <Failure error={report.error} onRetry={report.retry} />
         </div>
       )}
-      <div className="kpi-grid" aria-label="Key performance indicators">
+      <section className="kpi-grid" aria-label="Key performance indicators">
         {cards.map(({ label, value, desc, Icon, color }) => (
           <article className="panel metric" key={label}>
             <span className={'metric-icon ' + color}>
@@ -156,6 +156,7 @@ export function Overview({
             {report.loading ? (
               <div
                 className="skeleton mt-3 w-1/2"
+                role="status"
                 aria-label="Loading metric"
               />
             ) : (
@@ -164,7 +165,7 @@ export function Overview({
             <small>{desc}</small>
           </article>
         ))}
-      </div>
+      </section>
       <div className="overview-grid">
         <section className="panel chart-panel" aria-labelledby="weekly-trend">
           <div className="panel-head">
@@ -184,7 +185,11 @@ export function Overview({
                 })}
               </p>
             </div>
-            <button className="btn btn-neutral btn-sm" onClick={goReports}>
+            <button
+              type="button"
+              className="btn btn-neutral btn-sm"
+              onClick={goReports}
+            >
               View reports <ArrowRight size={15} />
             </button>
           </div>
@@ -201,38 +206,38 @@ export function Overview({
               body="Completed time entries will populate this chart."
             />
           ) : (
-            <div
+            <ul
               className="column-chart"
-              role="list"
               aria-label="Total recorded hours by day"
             >
-              {points.map((x) => (
-                <div
-                  key={x.date}
-                  className={
-                    'chart-column ' + (x.date === today ? 'chart-current' : '')
-                  }
-                  role="listitem"
-                  aria-label={`${x.label}: ${x.hours} hours`}
-                >
-                  <span className="chart-num">
-                    {x.hours ? x.hours.toFixed(1) : '0'}
-                  </span>
-                  <div className="chart-bar-zone">
-                    <div
-                      className="chart-bar"
-                      style={{
-                        height:
-                          (x.hours
-                            ? Math.max(4, (x.hours / chartMax) * 100)
-                            : 2) + '%',
-                      }}
-                    />
-                  </div>
-                  <span className="chart-caption">{x.label}</span>
-                </div>
-              ))}
-            </div>
+              {points.map((x) => {
+                const formattedHours = x.hours ? x.hours.toFixed(1) : '0';
+                return (
+                  <li
+                    key={x.date}
+                    className={
+                      'chart-column ' +
+                      (x.date === today ? 'chart-current' : '')
+                    }
+                    aria-label={`${x.label}: ${formattedHours} hours`}
+                  >
+                    <span className="chart-num">{formattedHours}</span>
+                    <div className="chart-bar-zone">
+                      <div
+                        className="chart-bar"
+                        style={{
+                          height:
+                            (x.hours
+                              ? Math.max(4, (x.hours / chartMax) * 100)
+                              : 2) + '%',
+                        }}
+                      />
+                    </div>
+                    <span className="chart-caption">{x.label}</span>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </section>
         <section className="panel" aria-labelledby="on-clock">
@@ -290,7 +295,7 @@ export function Overview({
             </ul>
           )}
           <div className="table-footer">
-            <button className="text-link" onClick={goEntries}>
+            <button type="button" className="text-link" onClick={goEntries}>
               Review time entries <ArrowRight size={16} />
             </button>
           </div>

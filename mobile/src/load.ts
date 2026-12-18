@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, isSessionError, messageOf } from './api';
+import { isSessionError } from './api';
+import { isInitialLoad, loadFailureMessage, recordLoaded } from './load-state';
 
 export type LoadResult<T> = {
   data: T | null;
@@ -10,8 +11,6 @@ export type LoadResult<T> = {
 };
 
 type Snapshot<T> = { key: string; data: T };
-const offlineMessage =
-  'Could not connect. Showing the last loaded data, which may be out of date.';
 
 export function useLoad<T>(
   load: () => Promise<T>,
@@ -35,25 +34,20 @@ export function useLoad<T>(
       try {
         const latest = await load();
         if (id !== seq.current) return;
-        cache.current.delete(key);
-        cache.current.set(key, latest);
-        if (cache.current.size > 8) {
-          const oldest = cache.current.keys().next().value;
-          if (oldest !== undefined) cache.current.delete(oldest);
-        }
+        recordLoaded(cache.current, key, latest);
         setSnapshot({ key, data: latest });
         setError('');
       } catch (err) {
         if (id !== seq.current) return;
         if (isSessionError(err)) onExpired();
-        else if (!quiet)
-          setError(
-            err instanceof ApiError &&
-              err.status === 0 &&
-              cache.current.has(key)
-              ? offlineMessage
-              : messageOf(err),
+        else {
+          const failure = loadFailureMessage(
+            err,
+            cache.current.has(key),
+            quiet,
           );
+          if (failure !== null) setError(failure);
+        }
       } finally {
         if (id === seq.current) {
           setStarted(true);
@@ -74,7 +68,7 @@ export function useLoad<T>(
 
   return {
     data,
-    initial: !data && ((!started && active) || refreshing),
+    initial: isInitialLoad(Boolean(data), started, active, refreshing),
     refreshing,
     error,
     refresh: request,

@@ -18,7 +18,7 @@ import {
 } from './time';
 import { useQuery } from './query';
 import { Busy, Dialog, Empty, Failure, Skeleton } from './ui';
-import { type WorkspaceProps } from './entries';
+import type { WorkspaceProps } from './entries';
 
 function ShiftDialog({
   shift,
@@ -198,12 +198,7 @@ function ShiftDialog({
     </Dialog>
   );
 }
-export function Planner({
-  request,
-  revision,
-  changed,
-  failed,
-}: WorkspaceProps) {
+export function Planner({ request, revision, changed }: WorkspaceProps) {
   const today = dayKey(),
     currentWeek = startWeek(today);
   const [week, setWeek] = useState(currentWeek);
@@ -221,24 +216,18 @@ export function Planner({
   const names = new Map((people.value?.items ?? []).map((x) => [x.id, x.name]));
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
   async function save(body: unknown, cancel?: boolean) {
-    try {
-      await request(
-        '/shifts' +
-          (edit?.shift ? '/' + encodeURIComponent(edit.shift.id) : ''),
-        { method: edit?.shift ? 'PATCH' : 'POST', body },
-      );
-      setEdit(null);
-      changed(
-        cancel
-          ? 'Shift cancelled.'
-          : edit?.shift
-            ? 'Shift updated.'
-            : 'Shift created.',
-      );
-    } catch (e) {
-      failed(e instanceof Error ? e.message : 'Shift could not be saved.');
-      throw e;
-    }
+    await request(
+      '/shifts' + (edit?.shift ? '/' + encodeURIComponent(edit.shift.id) : ''),
+      { method: edit?.shift ? 'PATCH' : 'POST', body },
+    );
+    setEdit(null);
+    changed(
+      cancel
+        ? 'Shift cancelled.'
+        : edit?.shift
+          ? 'Shift updated.'
+          : 'Shift created.',
+    );
   }
   return (
     <section className="panel">
@@ -255,6 +244,7 @@ export function Planner({
           </p>
         </div>
         <button
+          type="button"
           className="btn btn-primary"
           disabled={!people.value?.items.length}
           onClick={() =>
@@ -271,6 +261,7 @@ export function Planner({
       <div className="planner-tools">
         <div className="flex items-center gap-2">
           <button
+            type="button"
             className="icon-btn"
             aria-label="Previous week"
             onClick={() => setWeek(addDays(week, -7))}
@@ -278,6 +269,7 @@ export function Planner({
             <ChevronLeft size={18} />
           </button>
           <button
+            type="button"
             className="btn btn-neutral btn-sm"
             onClick={() => setWeek(currentWeek)}
           >
@@ -285,6 +277,7 @@ export function Planner({
             This week
           </button>
           <button
+            type="button"
             className="icon-btn"
             aria-label="Next week"
             onClick={() => setWeek(addDays(week, 7))}
@@ -368,6 +361,7 @@ export function Planner({
                           s.status === 'cancelled' || s.status === 'canceled';
                       return (
                         <button
+                          type="button"
                           key={s.id}
                           className={
                             'shift-card ' + (cancelled ? 'shift-cancelled' : '')

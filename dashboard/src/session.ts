@@ -1,6 +1,8 @@
 import {
   ApiError,
   request,
+  type BlobRequestOptions,
+  type BlobResult,
   type DashboardRequest,
   type RequestOptions,
   type Profile,
@@ -198,10 +200,18 @@ export function createSessionClient({
     return task;
   }
 
-  const authenticated: DashboardRequest = async <T>(
+  async function authenticated(
+    path: string,
+    opts: BlobRequestOptions,
+  ): Promise<BlobResult>;
+  async function authenticated<T = unknown>(
+    path: string,
+    opts?: RequestOptions,
+  ): Promise<T>;
+  async function authenticated<T>(
     path: string,
     opts: RequestOptions = {},
-  ) => {
+  ): Promise<T | BlobResult> {
     const expected = generation;
     let used = assertActive(expected, opts.signal);
     if (millisecondsUntilRefresh() <= 0) {
@@ -251,6 +261,12 @@ export function createSessionClient({
         return invalidate(expected, error.status);
       throw error;
     }
+  }
+  const dashboardRequest: DashboardRequest = authenticated;
+  return {
+    request: dashboardRequest,
+    replace,
+    refresh,
+    millisecondsUntilRefresh,
   };
-  return { request: authenticated, replace, refresh, millisecondsUntilRefresh };
 }

@@ -213,12 +213,15 @@ export function registerAuth(
     )
       throw new HttpError(401, 'That recovery code is invalid or expired.');
     const changed = await auth.updateUser({ password });
-    authRateError(changed.error);
     if (changed.error)
+      await auth.signOut({ scope: 'local' }).catch(() => undefined);
+    authRateError(changed.error);
+    if (changed.error) {
       throw new HttpError(
         400,
         'Password could not be changed. Request a fresh code and choose another password.',
       );
+    }
     await auth.signOut({ scope: 'global' }).catch(() => undefined);
     return { message: 'Password updated.' };
   });

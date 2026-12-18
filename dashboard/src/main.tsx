@@ -1,4 +1,4 @@
-import { StrictMode, useCallback, useEffect, useState } from 'react';
+import { StrictMode, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   BarChart3,
@@ -103,8 +103,12 @@ function App() {
   }, [theme]);
   const signedIn = !!session;
   const hasProfile = !!profile;
+  const profileId = profile?.id ?? null;
+  const accessToken = session?.access_token ?? null;
+  const accessTokenRef = useRef(accessToken);
+  accessTokenRef.current = accessToken;
   useEffect(() => {
-    if (!signedIn || hasProfile) return;
+    if (!signedIn || hasProfile || authAttempt < 0) return;
     const controller = new AbortController();
     client
       .request<Profile>('/auth/me', { signal: controller.signal })
@@ -161,7 +165,11 @@ function App() {
     };
   }, [client, session]);
   useEffect(() => {
-    if (!session || !profile || tab !== 'overview') return;
+    if (!realtime || !accessToken) return;
+    void realtime.realtime.setAuth(accessToken).catch(() => {});
+  }, [accessToken]);
+  useEffect(() => {
+    if (!signedIn || !profileId || tab !== 'overview') return;
     let channel: ReturnType<NonNullable<typeof realtime>['channel']> | null =
       null;
     let disposed = false;
@@ -172,12 +180,12 @@ function App() {
     };
     if (realtime) {
       setLive('connecting');
-      void realtime.realtime
-        .setAuth(session.access_token)
+      const token = accessTokenRef.current;
+      void (token ? realtime.realtime.setAuth(token) : Promise.resolve())
         .then(() => {
           if (disposed || !realtime) return;
           channel = realtime
-            .channel(`admin-attendance-${profile.id}-${++nextSubscription}`)
+            .channel(`admin-attendance-${profileId}-${++nextSubscription}`)
             .on(
               'postgres_changes',
               { event: '*', schema: 'public', table: 'time_entries' },
@@ -211,7 +219,7 @@ function App() {
       window.clearTimeout(debounce);
       if (realtime && channel) void realtime.removeChannel(channel);
     };
-  }, [session, profile, tab]);
+  }, [signedIn, profileId, tab]);
   useEffect(() => {
     if (!signedIn || !hasProfile || tab !== 'overview') return;
     const update = () => {
@@ -241,7 +249,11 @@ function App() {
         ) : (
           <Skeleton rows={3} />
         )}
-        <button className="btn btn-neutral" onClick={() => logOut()}>
+        <button
+          type="button"
+          className="btn btn-neutral"
+          onClick={() => logOut()}
+        >
           Return to sign in
         </button>
       </main>
@@ -259,16 +271,15 @@ function App() {
   };
   return (
     <div className="workspace">
-      <a
-        href="#main-content"
+      <button
+        type="button"
         className="skip-link"
-        onClick={(event) => {
-          event.preventDefault();
+        onClick={() => {
           document.getElementById('main-content')?.focus();
         }}
       >
         Skip to content
-      </a>
+      </button>
       <aside className="sidebar">
         <div className="side-top">
           <Logo />
@@ -277,6 +288,7 @@ function App() {
         <nav className="nav-links" aria-label="Main navigation">
           {config.map(({ id, label, Icon }) => (
             <button
+              type="button"
               key={id}
               className={'nav-link ' + (id === tab ? 'nav-selected' : '')}
               aria-label={label}
@@ -297,6 +309,7 @@ function App() {
             </div>
           </div>
           <button
+            type="button"
             className="nav-link sign-out"
             aria-label="Sign out"
             onClick={() => logOut()}
@@ -315,6 +328,7 @@ function App() {
           </div>
           <div className="topbar-actions">
             <button
+              type="button"
               className="icon-btn theme-btn"
               onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
               title={
@@ -358,6 +372,7 @@ function App() {
               />
               <nav className="subnav" aria-label="Planning and reports">
                 <button
+                  type="button"
                   aria-current={sub === 'planner' ? 'page' : undefined}
                   onClick={() => navigate('planner')}
                 >
@@ -365,6 +380,7 @@ function App() {
                   Shift planner
                 </button>
                 <button
+                  type="button"
                   aria-current={sub === 'reports' ? 'page' : undefined}
                   onClick={() => navigate('planner', 'reports')}
                 >

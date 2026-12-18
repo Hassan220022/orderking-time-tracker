@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { serverNow, type Entry, type Rule, type Shift } from './api';
 import { localReminderDate, planReminders } from './reminder-plan';
+import { diffReminderSchedule } from './reminder-sync';
 
 const storageKey = 'orderking.timetracker.reminders.v1';
 const namespace = 'orderking-local-clock';
@@ -105,25 +106,15 @@ export function syncReminders(
       return false;
     }
     setHandler(n);
-    const desired = new Map(
-      planReminders(shifts, entry, rules, serverNow()).map((item) => [
-        item.key,
-        item,
-      ]),
-    );
+    const planned = planReminders(shifts, entry, rules, serverNow());
     const existing = (await n.getAllScheduledNotificationsAsync()).filter(
       (item) => item.content.data?.namespace === namespace,
     );
-    for (const item of existing) {
-      const key = item.content.data?.key;
-      if (typeof key === 'string' && desired.has(key)) {
-        desired.delete(key);
-        continue;
-      }
-      await n.cancelScheduledNotificationAsync(item.identifier);
-    }
+    const { cancel, schedule } = diffReminderSchedule(planned, existing);
+    for (const identifier of cancel)
+      await n.cancelScheduledNotificationAsync(identifier);
     let schedulingError: unknown;
-    for (const [key, value] of desired) {
+    for (const value of schedule) {
       const date = localReminderDate(value.date, serverNow(), Date.now());
       if (!date) continue;
       try {
@@ -131,7 +122,7 @@ export function syncReminders(
           content: {
             title: value.title,
             body: value.body,
-            data: { namespace, key },
+            data: { namespace, key: value.key },
           },
           trigger: {
             type: n.SchedulableTriggerInputTypes.DATE,

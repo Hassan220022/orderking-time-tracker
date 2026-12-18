@@ -45,6 +45,20 @@ export class AuthCoordinator {
     return this.#active?.knownTokens.has(token) ? this.#active.session : null;
   }
 
+  activeSession(): Session | null {
+    return this.#active?.session ?? null;
+  }
+
+  /** Stable per-sign-in marker; replaced on sign-out and on a new sign-in. */
+  activeIdentity(): object | null {
+    return this.#active ?? null;
+  }
+
+  sessionFor(identity: object): Session | null {
+    const active = this.#active;
+    return active && active === identity ? active.session : null;
+  }
+
   refresh(
     token: string,
     request: (refreshToken: string) => Promise<Session>,

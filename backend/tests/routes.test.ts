@@ -97,6 +97,28 @@ test('Fastify rejects malformed input, disallows role injection, and normalizes 
   }
 });
 
+test('shift listing requires a bounded date window or one week', async () => {
+  const app = await createApp(publicConfig, async () => {
+    throw new Error('Validation should reject before contacting Supabase');
+  });
+  try {
+    const noRange = await app.inject({ url: '/shifts/my', headers: bearer });
+    assert.equal(noRange.statusCode, 400);
+    const broadRange = await app.inject({
+      url: '/shifts?from=2025-01-01&to=2026-01-03',
+      headers: bearer,
+    });
+    assert.equal(broadRange.statusCode, 400);
+    const missingSupervisorRange = await app.inject({
+      url: '/shifts',
+      headers: bearer,
+    });
+    assert.equal(missingSupervisorRange.statusCode, 400);
+  } finally {
+    await app.close();
+  }
+});
+
 test('Fastify validates a Supabase JWT, returns public profile, and enforces supervisor boundary', async () => {
   const app = await createApp(publicConfig, async (input, options) => {
     const { pathname } = target(input);

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, View, useColorScheme } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -7,22 +7,18 @@ import { useNetworkState } from 'expo-network';
 import { AuthScreen } from './src/Auth';
 import { WorkspaceTabs } from './src/WorkspaceTabs';
 import type { Tab } from './src/workspace-tabs.types';
+import { ClockScreen, type ClockSnapshot } from './src/screens/ClockScreen';
+import { ShiftsScreen } from './src/screens/ShiftsScreen';
+import { HistoryScreen } from './src/screens/HistoryScreen';
+import { ProfileScreen } from './src/screens/ProfileScreen';
 import {
-  ClockScreen,
-  HistoryScreen,
-  ProfileScreen,
-  ScreenBody,
-  ShiftsScreen,
-  type ClockSnapshot,
-} from './src/Screens';
-import {
-  api,
-  isActiveApiSession,
+  createApiClient,
   isSessionError,
   messageOf,
   refreshApiSession,
   serverNow,
   setApiSession,
+  type ApiClient,
   type Profile,
   type Session,
 } from './src/api';
@@ -38,6 +34,7 @@ import {
   Button,
   Heading,
   Notice,
+  ScreenBody,
   Skeleton,
   ThemeContext,
   themes,
@@ -63,6 +60,7 @@ function Root() {
     theme === 'system' ? (deviceTheme === 'dark' ? 'dark' : 'light') : theme;
   const p = themes[selectedTheme];
   const [session, setSession] = useState<Session | null>(null);
+  const [client, setClient] = useState<ApiClient | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [tab, setTab] = useState<Tab>('clock');
   const [current, setCurrent] = useState<ClockSnapshot | null>(null);
@@ -78,11 +76,14 @@ function Root() {
   const [reminders, setReminders] = useState(false);
   const [reminderError, setReminderError] = useState('');
   const epoch = useRef(0);
+  const sessionRef = useRef<Session | null>(null);
 
   const endSession = useCallback((message: string | null) => {
     epoch.current++;
+    sessionRef.current = null;
     setApiSession(null);
     setSession(null);
+    setClient(null);
     setProfile(null);
     setCurrent(null);
     setTab('clock');
@@ -99,16 +100,18 @@ function Root() {
     if (supportsReminders) void setRemindersEnabled(false).catch(() => {});
   }, []);
   const onExpired = useCallback(() => {
-    if (session && isActiveApiSession(session.access_token))
-      endSession('Your session expired. Sign in again.');
-  }, [session, endSession]);
+    if (sessionRef.current) endSession('Your session expired. Sign in again.');
+  }, [endSession]);
   const openSession = useCallback((next: Session) => {
     const id = ++epoch.current;
     setApiSession(next, (rotated) => {
       if (id !== epoch.current) return;
+      sessionRef.current = rotated;
       setSession(rotated);
       void storeSession(rotated).catch(() => {}); // Active credentials remain in memory.
     });
+    sessionRef.current = next;
+    setClient(createApiClient());
     setNotice(null);
     setSession(next);
     setProfile(null);
@@ -209,14 +212,12 @@ function Root() {
   }, [session, foreground, offline, onExpired]);
 
   const getProfile = useCallback(async () => {
-    if (!session) return;
+    if (!client) return;
     const id = epoch.current;
     setProfileBusy(true);
     setProfileError('');
     try {
-      const data = await api<Profile>('/auth/me', {
-        token: session.access_token,
-      });
+      const data = await client.request<Profile>('/auth/me');
       if (id === epoch.current) setProfile(data);
     } catch (err) {
       if (id !== epoch.current) return;
@@ -225,10 +226,10 @@ function Root() {
     } finally {
       if (id === epoch.current) setProfileBusy(false);
     }
-  }, [session, onExpired]);
+  }, [client, onExpired]);
   useEffect(() => {
-    void getProfile();
-  }, [getProfile]);
+    if (client && !profile) void getProfile();
+  }, [client, profile, getProfile]);
 
   useEffect(() => {
     if (!supportsReminders || !profile || !current || !foreground || !reminders)
@@ -295,7 +296,7 @@ function Root() {
           </ScreenBody>
         ) : !session ? (
           <AuthScreen onLogin={onLogin} sessionNotice={notice} />
-        ) : !profile ? (
+        ) : !profile || !client ? (
           <ScreenBody>
             <Heading
               headline="Your workspace"
@@ -330,7 +331,7 @@ function Root() {
               screens={{
                 clock: (
                   <ClockScreen
-                    token={session.access_token}
+                    client={client}
                     offline={offline}
                     active={foreground && tab === 'clock'}
                     profile={profile}
@@ -342,7 +343,7 @@ function Root() {
                 ),
                 shifts: (
                   <ShiftsScreen
-                    token={session.access_token}
+                    client={client}
                     offline={offline}
                     active={foreground && tab === 'shifts'}
                     onExpired={onExpired}
@@ -350,7 +351,7 @@ function Root() {
                 ),
                 history: (
                   <HistoryScreen
-                    token={session.access_token}
+                    client={client}
                     offline={offline}
                     active={foreground && tab === 'history'}
                     onExpired={onExpired}
@@ -358,7 +359,7 @@ function Root() {
                 ),
                 profile: (
                   <ProfileScreen
-                    token={session.access_token}
+                    client={client}
                     offline={offline}
                     active={foreground && tab === 'profile'}
                     profile={profile}

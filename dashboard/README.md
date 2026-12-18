@@ -8,7 +8,7 @@ Admin and manager workspace for the Time Tracker challenge. A Vite/React/TypeScr
 2. `npm ci`
 3. `cp .env.example .env.local`. Adjust `VITE_API_URL` if the API runs on an address other than `http://localhost:4000`. Vite environment variables are visible in the browser; do not put Supabase secret/admin keys or other private credentials here.
 4. `npm run dev -- --port 5173`. Open the URL Vite displays. If you change the port or host, allow the corresponding frontend origin in the backend CORS configuration.
-5. Sign in with the [synthetic manager account](../README.md#demo-accounts) and its privately shared password. An employee can sign in to the employee app, but cannot enter the admin workspace.
+5. Sign in with the [demo manager account](../README.md#demo-accounts) and its privately shared password. An employee can sign in to the employee app, but cannot enter the admin workspace.
 
 Use `npm run build` to type-check and build into `dist/`, then `npm run preview` to preview assets locally. Deploy those assets with an HTTPS origin and an HTTPS API. Hash navigation does not require an SPA rewrite.
 
@@ -24,6 +24,9 @@ Use `npm run build` to type-check and build into `dist/`, then `npm run preview`
 ## Verify
 
 ```sh
+npm run lint
+npm run typecheck
+npm run build
 npx playwright install chromium
 npm test
 ```

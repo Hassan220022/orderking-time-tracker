@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test test/*.test.ts",
     "test:browser": "node test/smoke-browser.cjs",
-    "export:web": "expo export --platform web"
+    "export:web": "expo export --platform web",
+    "lint": "biome lint ."
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",
@@ -37,6 +38,7 @@
     "@types/node": "^24",
     "@types/react": "~19.3.0",
     "tsx": "^4.23.0",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "@biomejs/biome": "2.6.11"
   }
 }

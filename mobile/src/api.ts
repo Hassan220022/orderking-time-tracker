@@ -82,6 +82,29 @@ export const setApiSession = (
 export const isActiveApiSession = (token: string) =>
   auth.current(token) !== null;
 
+export type ApiClient = {
+  request: <T>(path: string, options?: Omit<Options, 'token'>) => Promise<T>;
+};
+
+/**
+ * A request client bound to one sign-in. Its object identity survives access
+ * token rotation, so screens can keep it in hook dependencies without
+ * cancelling and repeating requests.
+ */
+export function createApiClient(): ApiClient {
+  const identity = auth.activeIdentity();
+  return {
+    request<T>(path: string, options: Omit<Options, 'token'> = {}) {
+      const session = identity ? auth.sessionFor(identity) : null;
+      if (!session)
+        return Promise.reject(
+          new ApiError(401, 'Your sign-in is no longer active.'),
+        );
+      return api<T>(path, { ...options, token: session.access_token });
+    },
+  };
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,

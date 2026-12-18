@@ -81,10 +81,10 @@ Passwords are provided separately in the private reviewer handoff. For a new tes
 ## Verification
 
 ```sh
-npm ci && npm run format:check
-(cd backend && npm run typecheck && npm run build && npm test)
-(cd mobile && npm run typecheck && npm test && npm run export:web)
-(cd dashboard && npm run typecheck && npm run build && npx playwright install chromium && npm test)
+npm ci && npm run lint && npm run format:check
+(cd backend && npm run lint && npm run typecheck && npm run build && npm test)
+(cd mobile && npm run lint && npm run typecheck && npm test && npm run export:web)
+(cd dashboard && npm run lint && npm run typecheck && npm run build && npx playwright install chromium && npm test)
 ```
 
 Initial hosted checks covered role enforcement, clock and break transitions, corrections and approval, shifts, avatar access, and a stored CSV export. Automated tests cover embedded PostgreSQL (PGlite), Fastify HTTP routes, Playwright Chromium E2E flows, and Expo web/iOS builds. The migration was verified on the dedicated hosted project. See [docs/VERIFICATION.md](docs/VERIFICATION.md) for the full test scope and [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) for the acceptance checklist.

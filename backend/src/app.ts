@@ -3,7 +3,7 @@ import Fastify, { type FastifyRequest } from 'fastify';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import { ZodError } from 'zod';
-import { type Config } from './config.js';
+import type { Config } from './config.js';
 import { v } from './validation.js';
 import {
   registerAuth,
@@ -73,6 +73,7 @@ export async function createApp(
     reply.header('Cache-Control', 'no-store');
     reply.header('X-Content-Type-Options', 'nosniff');
     reply.header('X-Frame-Options', 'DENY');
+    reply.header('Referrer-Policy', 'no-referrer');
     if (request.protocol === 'https')
       reply.header('Strict-Transport-Security', 'max-age=31536000');
     return payload;

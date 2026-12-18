@@ -14,6 +14,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: npm run lint
       - run: npm run format:check
   check:
     runs-on: ubuntu-latest
@@ -32,11 +33,12 @@ jobs:
           cache: npm
           cache-dependency-path: ${{ matrix.project }}/package-lock.json
       - run: npm ci
+      - run: npm run lint
       - if: matrix.project == 'backend'
         run: npm run typecheck && npm run build && npm test
       - if: matrix.project == 'dashboard'
         run: |
-          npm run build
+          npm run typecheck && npm run build
           npx playwright install --with-deps chromium
           npm test
       - if: matrix.project == 'mobile'

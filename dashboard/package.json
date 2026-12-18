@@ -1,21 +1,14 @@
 {
   "name": "orderking-time-tracker-dashboard",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "directories": {
-    "test": "tests"
-  },
   "scripts": {
     "test": "playwright test",
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "lint": "biome lint ."
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "type": "module",
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",
@@ -26,13 +19,14 @@
   "devDependencies": {
     "@playwright/test": "1.66.0",
     "@tailwindcss/vite": "4.3.5",
-    "@types/node": "26.6.12",
+    "@types/node": "^24",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
-    "vite": "8.4.4"
+    "vite": "8.4.4",
+    "@biomejs/biome": "2.6.11"
   },
   "private": true
 }

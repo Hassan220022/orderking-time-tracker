@@ -4,11 +4,11 @@ An Expo SDK 58 / React Native employee time clock built in TypeScript. The app t
 
 ## Run the native app
 
-1. Run the backend and apply its Supabase migrations and demo seed. Use the **OrderKing → Time_Tracker_Task** project if using the hosted environment.
+1. Run the backend and apply its Supabase migrations and demo seed. Use a dedicated Supabase project if using a hosted environment.
 2. In this directory, run `npm ci` with Node.js 24 LTS and copy `.env.example` to `.env.local`.
 3. Set `EXPO_PUBLIC_API_URL`: the API's HTTPS URL, or local API `http://localhost:4000` on an iOS simulator, `http://10.0.2.2:4000` on an Android emulator, or your computer's reachable LAN IP on a physical device. Use the same business time zone as the backend.
 4. Run `npm run ios` or `npm run android` on a machine with the respective simulator/toolchain, or `npx expo start` for a compatible Expo Go client. Use a standalone/development build (`npx expo run:ios` or `npx expo run:android`) when testing native permissions and delivery of local reminders.
-5. Sign in with the [synthetic employee account](../README.md#demo-accounts) and its privately shared password. Registration creates an employee; if confirmation is enabled in Supabase, complete it before signing in.
+5. Sign in with the [demo employee account](../README.md#demo-accounts) and its privately shared password. Registration creates an employee; if confirmation is enabled in Supabase, complete it before signing in.
 
 ## Native iOS navigation
 
@@ -30,9 +30,11 @@ Use **Forgot password** to request an email code, enter that code and the new pa
 ## Checks and web preview
 
 ```sh
+npm run lint
 npm run typecheck
 npm test
 npm run export:web
+npm run test:browser
 ```
 
 The web export is a viewable QA/demo build: it uses the same API and UI, but only holds the session in memory; reloading signs out. Native photo and notification features are not available in the browser demo. When building under a read-only home directory, set `EXPO_HOME=/tmp/time-tracker-expo EXPO_NO_TELEMETRY=1`. A Metro bundle alone does not verify iOS Keychain, Android Keystore, reminders or recovery on a physical device.

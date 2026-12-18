@@ -21,7 +21,9 @@ export function isProviderUnavailable(error?: ProviderError | null) {
     !!error &&
     (error.status === 0 ||
       (error.status ?? 0) >= 500 ||
-      error.name === 'AuthRetryableFetchError')
+      ['AuthRetryableFetchError', 'TimeoutError', 'AbortError'].includes(
+        error.name ?? '',
+      ))
   );
 }
 export function requireResult<T>(result: {
@@ -74,8 +76,12 @@ export async function collectBatches<T>(
   range: (first: number, last: number) => PromiseLike<RangeResult<T>>,
   size = 500,
 ) {
+  if (!Number.isInteger(size) || size < 1 || size > 1000)
+    throw new RangeError('Batch size must be between 1 and 1000.');
   const items: T[] = [];
   for (let first = 0; ; first += size) {
+    if (first >= 100_000)
+      throw new HttpError(503, 'The requested result set is too large.');
     const result = await range(first, first + size - 1);
     // Exact multiples of a page size may produce a final 416 instead of [].
     if (result.error?.code === 'PGRST103') break;

@@ -105,23 +105,82 @@ export const qs = (
   });
   return search.size ? '?' + search.toString() : '';
 };
+export type BlobResult = {
+  blob: Blob;
+  filename: string | null;
+};
 export type RequestOptions = {
   method?: string;
   body?: unknown;
   signal?: AbortSignal;
   as?: 'blob';
 };
-export type DashboardRequest = <T>(
+export type BlobRequestOptions = RequestOptions & { as: 'blob' };
+export type DashboardRequest = {
+  (path: string, opts: BlobRequestOptions): Promise<BlobResult>;
+  <T = unknown>(path: string, opts?: RequestOptions): Promise<T>;
+};
+
+function sanitizeFilename(value: string): string | null {
+  const cleaned = value
+    .trim()
+    .replace(/^.*[/\\]/, '')
+    .trim();
+  return cleaned || null;
+}
+
+export function parseContentDispositionFilename(
+  header: string | null,
+): string | null {
+  if (!header) return null;
+  const extMatch = /(?:^|;)\s*filename\*\s*=\s*(?:"([^"]*)"|([^;]+))/i.exec(
+    header,
+  );
+  if (extMatch) {
+    const raw = (extMatch[1] ?? extMatch[2]).trim();
+    const rfc5987 = /^[^']*'[^']*'(.*)$/.exec(raw);
+    const encoded = rfc5987 ? rfc5987[1] : raw;
+    let decoded = encoded;
+    try {
+      decoded = decodeURIComponent(encoded);
+    } catch {
+      decoded = encoded;
+    }
+    const cleaned = sanitizeFilename(decoded);
+    if (cleaned) return cleaned;
+  }
+  const match =
+    /(?:^|;)\s*filename\s*=\s*(?:"((?:\\.|[^"\\])*)"|([^;]+))/i.exec(header);
+  if (match) {
+    const raw =
+      match[1] !== undefined ? match[1].replace(/\\(.)/g, '$1') : match[2];
+    const cleaned = sanitizeFilename(raw);
+    if (cleaned) return cleaned;
+  }
+  return null;
+}
+
+export async function request(
   path: string,
-  opts?: RequestOptions,
-) => Promise<T>;
+  opts: BlobRequestOptions & {
+    session?: Session;
+    observeDate?: (date: string | null) => void;
+  },
+): Promise<BlobResult>;
+export async function request<T>(
+  path: string,
+  opts?: RequestOptions & {
+    session?: Session;
+    observeDate?: (date: string | null) => void;
+  },
+): Promise<T>;
 export async function request<T>(
   path: string,
   opts: RequestOptions & {
     session?: Session;
     observeDate?: (date: string | null) => void;
   } = {},
-): Promise<T> {
+): Promise<T | BlobResult> {
   const headers = new Headers();
   if (opts.session)
     headers.set('Authorization', 'Bearer ' + opts.session.access_token);
@@ -151,7 +210,14 @@ export async function request<T>(
         : `The request failed (${response.status}).`,
     );
   }
-  if (opts.as === 'blob') return (await response.blob()) as T;
+  if (opts.as === 'blob') {
+    return {
+      blob: await response.blob(),
+      filename: parseContentDispositionFilename(
+        response.headers.get('content-disposition'),
+      ),
+    };
+  }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
