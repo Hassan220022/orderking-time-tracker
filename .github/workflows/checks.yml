@@ -5,6 +5,16 @@ on:
 permissions:
   contents: read
 jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
   check:
     runs-on: ubuntu-latest
     strategy:
@@ -23,7 +33,7 @@ jobs:
           cache-dependency-path: ${{ matrix.project }}/package-lock.json
       - run: npm ci
       - if: matrix.project == 'backend'
-        run: npm run build && npm test
+        run: npm run typecheck && npm run build && npm test
       - if: matrix.project == 'dashboard'
         run: |
           npm run build
@@ -31,5 +41,9 @@ jobs:
           npm test
       - if: matrix.project == 'mobile'
         run: |
-          npx tsc --noEmit
-          npm test --if-present
+          npm run typecheck
+          npm test
+          npm ci --prefix ../dashboard
+          (cd ../dashboard && npx playwright install --with-deps chromium)
+          EXPO_PUBLIC_API_URL=http://127.0.0.1:4198 npm run export:web
+          npm run test:browser

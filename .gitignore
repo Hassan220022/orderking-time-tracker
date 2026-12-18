@@ -12,3 +12,7 @@ test-results/
 .DS_Store
 *.mp4
 *.webm
+# Rendered fixture outputs may contain credential hashes.
+time-tracker-seed.sql
+seed.rendered.sql
+*.seed.generated.sql

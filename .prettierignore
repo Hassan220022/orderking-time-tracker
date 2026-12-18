@@ -1,0 +1,9 @@
+**/node_modules/
+**/dist/
+**/.expo/
+**/coverage/
+**/playwright-report/
+**/test-results/
+**/.env*
+**/package-lock.json
+backend/supabase/.temp/

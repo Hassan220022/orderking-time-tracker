@@ -4,12 +4,12 @@ Fastify 5 + TypeScript, with Supabase PostgreSQL, Auth, Realtime and private Sto
 
 ## Setup
 
-Requires Node.js ≥22. Pin dependencies with the included npm lockfile.
+Use Node.js 24 LTS and the included npm lockfile.
 
 1. Run `npm ci`.
 2. Copy `.env.example` to `.env`. Provide the intended Supabase project URL and **publishable** key. No service-role key is needed. Update `CORS_ORIGINS` for the intended dashboard and Expo web origins.
-3. Apply `supabase/migrations/20261217112642_initialize_time_tracker.sql` to a blank, dedicated project using Supabase MCP or the CLI. Do not apply this schema to a project serving another application.
-4. Add `timetracker://reset-password` (or the deployed app’s exact scheme configured in `PASSWORD_RESET_REDIRECT`) to Supabase Auth → URL Configuration → Redirect URLs. Enable email/password and configure SMTP for real external users. Supabase’s default SMTP only delivers to authorized project-team addresses; it is not production email delivery. Registration returns no access token if confirmation is enabled. Password recovery depends on both SMTP and redirect configuration.
+3. Apply the files in `supabase/migrations/` in order to a blank, dedicated project using the Supabase CLI. For an existing Time Tracker installation, apply only pending migrations. Do not apply this schema to a project serving another application.
+4. Enable email/password in Supabase Auth. Registration never auto-signs in; confirm the email if required and then sign in. To enable password recovery, configure and verify SMTP and set the Supabase Recovery Email Template to display `{{ .Token }}`. With that email flow verified, set `PASSWORD_RESET_ENABLED=true`. The reset endpoint requires that recovery code and does not accept a regular session as proof.
 5. Run `npm run dev`. The API listens on port 4000. Check `curl http://localhost:4000/health`. For the compiled entry point, use `npm run build && npm start`. Point the mobile/dashboard API variables at the same endpoint; physical phones generally need a reachable hostname/LAN IP rather than `localhost`.
 
 ## Demo fixtures
@@ -26,9 +26,9 @@ Use the Supabase SQL interface to apply the rendered artifact and delete it afte
 ## Design and rules
 
 - API authenticates Bearer JWTs through Supabase and looks up the user's live profile. Reporting and schedule management require both protected application metadata and the current profile role to agree. Supabase RLS enforces the same role for browser subscriptions and direct REST reads. A user cannot self-promote via editable signup fields, and direct table writes are not granted to clients.
-- Clock transitions use DB server time and an employee-scoped transaction lock; partial unique indexes guarantee at most one open entry per employee and one ongoing break per entry. Clock-out closes any open break in the same transaction. Overnight active shifts can match across Cairo midnight. Consecutive clock-ins after a closed entry are distinct entries.
+- Clock transitions use database time and an employee-scoped transaction lock; partial unique indexes allow at most one open entry per employee and one ongoing break per entry. Clock-out closes any open break in the same transaction. Clock-in can match an active or upcoming shift up to 60 minutes early, across Cairo midnight. A previously linked shift cannot be reused. New planner edits cannot create overlapping active shifts, and the scheduled start used to compute lateness is saved with the original punch.
 - Dates are evaluated in Africa/Cairo. Reports assign overnight work to the date and Monday-based week of clock-in. Overtime counts only beyond the employee's weekly target as work accumulates, not a fixed daily threshold. Reports count work hours only for completed entries; an active late arrival can count immediately. Baseline break rule: 30 minutes total after six net worked hours. Correction requires a note and cannot cut through a recorded break, overlap the employee's other entries, or set future times.
-- Avatar uploads use fixed per-user Storage paths and short-lived URLs. CSV exports are private and scoped to the generating supervisor. For production, configure export retention, business break/overtime policy, a durable rate-limit store, and monitor Auth/Storage. Default rate limiting is process-local; configure trusted reverse proxies for accurate client-IP limits.
+- Avatar uploads use fixed per-user Storage paths and short-lived URLs. CSV exports are private and scoped to the generating supervisor. The server replaces that supervisor’s stored latest CSV rather than accumulating new stored files for each export. The browser still downloads a date-specific filename. For production, review retention of any legacy exports, configure business break/overtime policy and a durable rate-limit store, and monitor Auth/Storage. Default rate limiting is process-local. Behind an approved reverse proxy, set `TRUSTED_PROXY_IPS` to the exact comma-separated proxy IPs for accurate client-IP limits; omit it to trust none.
 
 ## Verification
 
