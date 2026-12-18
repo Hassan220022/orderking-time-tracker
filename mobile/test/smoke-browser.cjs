@@ -263,7 +263,6 @@ const server = http.createServer(async (req, res) => {
       background: 'rgb(29, 42, 36)',
       backdrop: 'none',
     });
-    assert.equal(await page.getByTestId('tab-bar-glass').count(), 0);
     await page.setViewportSize({ width: 320, height: 720 });
     const navBounds = await tabbar.boundingBox();
     assert.ok(

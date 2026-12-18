@@ -1,18 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  AppState,
-  Platform,
-  Pressable,
-  Text,
-  View,
-  useColorScheme,
-} from 'react-native';
+import { AppState, Platform, View, useColorScheme } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as SecureStore from 'expo-secure-store';
 import { useNetworkState } from 'expo-network';
 import { AuthScreen } from './src/Auth';
-import { TabSurface } from './src/TabSurface';
+import { WorkspaceTabs } from './src/WorkspaceTabs';
+import type { Tab } from './src/workspace-tabs.types';
 import {
   ClockScreen,
   HistoryScreen,
@@ -43,34 +37,13 @@ import { readSession, storeSession } from './src/session';
 import {
   Button,
   Heading,
-  Icon,
   Notice,
   Skeleton,
   ThemeContext,
-  styles,
   themes,
-  usePalette,
-  type IconName,
 } from './src/ui';
 
-type Tab = 'clock' | 'shifts' | 'history' | 'profile';
 type Theme = 'system' | 'light' | 'dark';
-const tabs: { key: Tab; label: string; icon: IconName; active: IconName }[] = [
-  { key: 'clock', label: 'Clock', icon: 'time-outline', active: 'time' },
-  {
-    key: 'shifts',
-    label: 'Shifts',
-    icon: 'calendar-outline',
-    active: 'calendar',
-  },
-  { key: 'history', label: 'History', icon: 'list-outline', active: 'list' },
-  {
-    key: 'profile',
-    label: 'Profile',
-    icon: 'person-outline',
-    active: 'person',
-  },
-];
 const themeKey = 'orderking.timetracker.theme.v1';
 
 export default function App() {
@@ -308,7 +281,11 @@ function Root() {
     <ThemeContext.Provider value={p}>
       <SafeAreaView
         style={{ flex: 1, backgroundColor: p.bg }}
-        edges={['top', 'bottom', 'left', 'right']}
+        edges={
+          Platform.OS === 'ios' && session && profile && !boot
+            ? ['top', 'left', 'right']
+            : ['top', 'bottom', 'left', 'right']
+        }
       >
         <StatusBar style={selectedTheme === 'dark' ? 'light' : 'dark'} />
         {boot ? (
@@ -347,135 +324,59 @@ function Root() {
                 />
               </View>
             ) : null}
-            <TabPane selected={tab === 'clock'}>
-              <ClockScreen
-                token={session.access_token}
-                offline={offline}
-                active={foreground && tab === 'clock'}
-                profile={profile}
-                onSnapshot={setCurrent}
-                onExpired={onExpired}
-                onShiftList={() => setTab('shifts')}
-                onHistory={() => setTab('history')}
-              />
-            </TabPane>
-            <TabPane selected={tab === 'shifts'}>
-              <ShiftsScreen
-                token={session.access_token}
-                offline={offline}
-                active={foreground && tab === 'shifts'}
-                onExpired={onExpired}
-              />
-            </TabPane>
-            <TabPane selected={tab === 'history'}>
-              <HistoryScreen
-                token={session.access_token}
-                offline={offline}
-                active={foreground && tab === 'history'}
-                onExpired={onExpired}
-              />
-            </TabPane>
-            <TabPane selected={tab === 'profile'}>
-              <ProfileScreen
-                token={session.access_token}
-                offline={offline}
-                active={foreground && tab === 'profile'}
-                profile={profile}
-                onExpired={onExpired}
-                onProfile={setProfile}
-                onSignOut={onSignOut}
-                theme={theme}
-                onTheme={updateTheme}
-                reminders={reminders}
-                onReminders={updateReminders}
-                reminderError={reminderError}
-              />
-            </TabPane>
-            <TabBar selected={tab} onSelect={setTab} />
+            <WorkspaceTabs
+              selected={tab}
+              onSelect={setTab}
+              screens={{
+                clock: (
+                  <ClockScreen
+                    token={session.access_token}
+                    offline={offline}
+                    active={foreground && tab === 'clock'}
+                    profile={profile}
+                    onSnapshot={setCurrent}
+                    onExpired={onExpired}
+                    onShiftList={() => setTab('shifts')}
+                    onHistory={() => setTab('history')}
+                  />
+                ),
+                shifts: (
+                  <ShiftsScreen
+                    token={session.access_token}
+                    offline={offline}
+                    active={foreground && tab === 'shifts'}
+                    onExpired={onExpired}
+                  />
+                ),
+                history: (
+                  <HistoryScreen
+                    token={session.access_token}
+                    offline={offline}
+                    active={foreground && tab === 'history'}
+                    onExpired={onExpired}
+                  />
+                ),
+                profile: (
+                  <ProfileScreen
+                    token={session.access_token}
+                    offline={offline}
+                    active={foreground && tab === 'profile'}
+                    profile={profile}
+                    onExpired={onExpired}
+                    onProfile={setProfile}
+                    onSignOut={onSignOut}
+                    theme={theme}
+                    onTheme={updateTheme}
+                    reminders={reminders}
+                    onReminders={updateReminders}
+                    reminderError={reminderError}
+                  />
+                ),
+              }}
+            />
           </>
         )}
       </SafeAreaView>
     </ThemeContext.Provider>
-  );
-}
-
-function TabPane({
-  selected,
-  children,
-}: {
-  selected: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <View
-      style={{ flex: 1, display: selected ? 'flex' : 'none' }}
-      accessibilityElementsHidden={!selected}
-      importantForAccessibility={selected ? 'auto' : 'no-hide-descendants'}
-    >
-      {children}
-    </View>
-  );
-}
-
-function TabBar({
-  selected,
-  onSelect,
-}: {
-  selected: Tab;
-  onSelect: (tab: Tab) => void;
-}) {
-  const p = usePalette();
-  return (
-    <TabSurface>
-      {tabs.map((tab) => {
-        const active = selected === tab.key;
-        return (
-          <Pressable
-            key={tab.key}
-            testID={`tab-${tab.key}`}
-            accessibilityLabel={tab.label}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-            aria-selected={active}
-            onPress={() => onSelect(tab.key)}
-            style={({ pressed }) => ({
-              minHeight: 54,
-              flex: 1,
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 4,
-              opacity: pressed ? 0.7 : 1,
-            })}
-          >
-            <View
-              style={[
-                styles.iconCircle,
-                {
-                  width: 39,
-                  height: 26,
-                  borderRadius: 15,
-                  backgroundColor: active ? p.soft : 'transparent',
-                },
-              ]}
-            >
-              <Icon
-                name={active ? tab.active : tab.icon}
-                color={active ? p.forest : p.text}
-                size={18}
-              />
-            </View>
-            <Text
-              style={{
-                fontSize: 12,
-                fontWeight: active ? '800' : '600',
-                color: active ? p.forest : p.text,
-              }}
-            >
-              {tab.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </TabSurface>
   );
 }

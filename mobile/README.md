@@ -10,11 +10,11 @@ An Expo SDK 58 / React Native employee time clock built in TypeScript. The app t
 4. Run `npm run ios` or `npm run android` on a machine with the respective simulator/toolchain, or `npx expo start` for a compatible Expo Go client. Use a standalone/development build (`npx expo run:ios` or `npx expo run:android`) when testing native permissions and delivery of local reminders.
 5. Sign in with the [synthetic employee account](../README.md#demo-accounts) and its privately shared password. Registration creates an employee; if confirmation is enabled in Supabase, complete it before signing in.
 
-## Navigation appearance on iPhone
+## Native iOS navigation
 
-The floating bottom navigation uses Apple’s native Liquid Glass material through `expo-glass-effect` on iOS 26 or later when the installed app and system support it. It uses an opaque surface in the same light/dark theme when **Reduce Transparency** is on, on older iOS, on Android, and on web. Content cards and forms stay opaque on every platform.
+On iOS, Clock, Shifts, History, and Profile use an actual SwiftUI `TabView` through Expo UI. iOS owns the tab bar and its appearance, including Liquid Glass on supported versions and system accessibility behavior; the app does not draw or layer a glass bar over it. Android and the browser use solid tabs in the same destinations.
 
-Use an Expo SDK 58-compatible Expo Go client or rebuild your custom iOS development client after installing the native dependency. A JavaScript-only update to a custom build made before that dependency was added cannot enable the material.
+Use a compatible Expo SDK 58 Expo Go client or rebuild your custom iOS development client after installing Expo UI. A JavaScript-only update cannot add its native module to an older custom build.
 
 ## Password reset
 
