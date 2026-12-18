@@ -1,7 +1,12 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Host, RNHostView, TabView } from '@expo/ui/swift-ui';
-import { tabViewStyle } from '@expo/ui/swift-ui/modifiers';
+import {
+  background,
+  frame,
+  tabViewStyle,
+  tint,
+} from '@expo/ui/swift-ui/modifiers';
 import { usePalette } from './ui';
 import { workspaceTabs, type WorkspaceTabsProps } from './workspace-tabs.types';
 
@@ -11,7 +16,8 @@ const symbols = {
   history: 'list.bullet',
   profile: 'person.crop.circle',
 } as const;
-const modifiers = [tabViewStyle({ type: 'automatic' })];
+const systemTabs = tabViewStyle({ type: 'automatic' });
+const fill = frame({ maxWidth: Infinity, maxHeight: Infinity });
 
 export function WorkspaceTabs({
   selected,
@@ -21,14 +27,23 @@ export function WorkspaceTabs({
   const palette = usePalette();
 
   return (
-    <Host style={{ flex: 1 }} colorScheme={palette.dark ? 'dark' : 'light'}>
+    <Host
+      style={{ flex: 1, backgroundColor: palette.bg }}
+      colorScheme={palette.dark ? 'dark' : 'light'}
+    >
       <TabView
         selection={selected}
         onSelectionChange={(value) => {
           const tab = workspaceTabs.find(({ key }) => key === value);
           if (tab) onSelect(tab.key);
         }}
-        modifiers={modifiers}
+        modifiers={[
+          systemTabs,
+          fill,
+          // Extend only the backdrop behind the system bar and home indicator.
+          background(palette.bg, { ignoresSafeAreaEdges: 'bottom' }),
+          tint(palette.forest),
+        ]}
       >
         {workspaceTabs.map(({ key, label }) => (
           <TabView.Tab
