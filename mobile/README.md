@@ -10,6 +10,12 @@ An Expo SDK 58 / React Native employee time clock built in TypeScript. The app t
 4. Run `npm run ios` or `npm run android` on a machine with the respective simulator/toolchain, or `npx expo start` for a compatible Expo Go client. Use a standalone/development build (`npx expo run:ios` or `npx expo run:android`) when testing native permissions and delivery of local reminders.
 5. Sign in with the [synthetic employee account](../README.md#demo-accounts) and its privately shared password. Registration creates an employee; if confirmation is enabled in Supabase, complete it before signing in.
 
+## Navigation appearance on iPhone
+
+The floating bottom navigation uses Apple’s native Liquid Glass material through `expo-glass-effect` on iOS 26 or later when the installed app and system support it. It uses an opaque surface in the same light/dark theme when **Reduce Transparency** is on, on older iOS, on Android, and on web. Content cards and forms stay opaque on every platform.
+
+Use an Expo SDK 58-compatible Expo Go client or rebuild your custom iOS development client after installing the native dependency. A JavaScript-only update to a custom build made before that dependency was added cannot enable the material.
+
 ## Password reset
 
 Use **Forgot password** to request an email code, enter that code and the new password, then sign in again. Password recovery is disabled unless the backend and Supabase email are configured as described in [backend setup](../backend/README.md#setup). The mobile app never saves the recovery code.

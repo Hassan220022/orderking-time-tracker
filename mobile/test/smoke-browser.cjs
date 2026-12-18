@@ -244,11 +244,53 @@ const server = http.createServer(async (req, res) => {
       ),
     );
     await page.getByTestId('tab-profile').click();
+    const tabbar = page.getByTestId('tab-bar');
+    const material = () =>
+      tabbar.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          background: style.backgroundColor,
+          backdrop: style.backdropFilter,
+        };
+      });
+    await page.getByRole('button', { name: 'Light', exact: true }).click();
+    assert.deepEqual(await material(), {
+      background: 'rgb(255, 255, 255)',
+      backdrop: 'none',
+    });
+    await page.getByRole('button', { name: 'Dark', exact: true }).click();
+    assert.deepEqual(await material(), {
+      background: 'rgb(29, 42, 36)',
+      backdrop: 'none',
+    });
+    assert.equal(await page.getByTestId('tab-bar-glass').count(), 0);
+    await page.setViewportSize({ width: 320, height: 720 });
+    const navBounds = await tabbar.boundingBox();
+    assert.ok(
+      navBounds && navBounds.x >= 0 && navBounds.x + navBounds.width <= 320,
+    );
+    for (const title of ['Clock', 'Shifts', 'History', 'Profile']) {
+      const item = tabbar.getByRole('tab', { name: title, exact: true });
+      const bounds = await item.boundingBox();
+      assert.ok(
+        bounds &&
+          bounds.height >= 44 &&
+          bounds.x >= 0 &&
+          bounds.x + bounds.width <= 320,
+      );
+    }
+    assert.equal(
+      await tabbar
+        .getByRole('tab', { name: 'Profile', exact: true })
+        .getAttribute('aria-selected'),
+      'true',
+    );
+    await page.setViewportSize({ width: 420, height: 850 });
     await page.getByTestId('auth-sign-out').click();
     await page.getByTestId('confirm-sign-out').click();
     await page.getByText('Welcome back.', { exact: true }).waitFor();
     console.log(
-      'PASS: email code, automatic refresh, clock/break/out, cached offline tab state, confirm signout',
+      'PASS: email code, automatic refresh, clock/break/out, cached offline tab state, opaque light/dark navigation at narrow widths, confirm signout',
     );
   } finally {
     await browser.close();

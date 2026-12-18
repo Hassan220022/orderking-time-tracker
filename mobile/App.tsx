@@ -12,6 +12,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SecureStore from 'expo-secure-store';
 import { useNetworkState } from 'expo-network';
 import { AuthScreen } from './src/Auth';
+import { TabSurface } from './src/TabSurface';
 import {
   ClockScreen,
   HistoryScreen,
@@ -425,73 +426,56 @@ function TabBar({
 }) {
   const p = usePalette();
   return (
-    <View
-      style={{
-        backgroundColor: p.surface,
-        borderTopWidth: 1,
-        borderColor: p.border,
-        alignItems: 'center',
-        paddingHorizontal: 7,
-      }}
-      accessibilityRole="tablist"
-    >
-      <View
-        style={{
-          width: '100%',
-          maxWidth: 580,
-          flexDirection: 'row',
-          paddingVertical: 6,
-        }}
-      >
-        {tabs.map((tab) => {
-          const active = selected === tab.key;
-          return (
-            <Pressable
-              key={tab.key}
-              testID={`tab-${tab.key}`}
-              accessibilityLabel={tab.label}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              onPress={() => onSelect(tab.key)}
-              style={({ pressed }) => ({
-                minHeight: 54,
-                flex: 1,
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 4,
-                opacity: pressed ? 0.7 : 1,
-              })}
+    <TabSurface>
+      {tabs.map((tab) => {
+        const active = selected === tab.key;
+        return (
+          <Pressable
+            key={tab.key}
+            testID={`tab-${tab.key}`}
+            accessibilityLabel={tab.label}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            aria-selected={active}
+            onPress={() => onSelect(tab.key)}
+            style={({ pressed }) => ({
+              minHeight: 54,
+              flex: 1,
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 4,
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <View
+              style={[
+                styles.iconCircle,
+                {
+                  width: 39,
+                  height: 26,
+                  borderRadius: 15,
+                  backgroundColor: active ? p.soft : 'transparent',
+                },
+              ]}
             >
-              <View
-                style={[
-                  styles.iconCircle,
-                  {
-                    width: 39,
-                    height: 26,
-                    borderRadius: 15,
-                    backgroundColor: active ? p.soft : 'transparent',
-                  },
-                ]}
-              >
-                <Icon
-                  name={active ? tab.active : tab.icon}
-                  color={active ? p.forest : p.subtle}
-                  size={18}
-                />
-              </View>
-              <Text
-                style={{
-                  fontSize: 12,
-                  fontWeight: active ? '800' : '600',
-                  color: active ? p.forest : p.subtle,
-                }}
-              >
-                {tab.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
+              <Icon
+                name={active ? tab.active : tab.icon}
+                color={active ? p.forest : p.text}
+                size={18}
+              />
+            </View>
+            <Text
+              style={{
+                fontSize: 12,
+                fontWeight: active ? '800' : '600',
+                color: active ? p.forest : p.text,
+              }}
+            >
+              {tab.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </TabSurface>
   );
 }
