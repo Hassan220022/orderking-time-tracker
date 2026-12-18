@@ -1,9 +1,15 @@
 import React from 'react';
 import { View } from 'react-native';
-import { Host, RNHostView, TabView } from '@expo/ui/swift-ui';
+import {
+  Host,
+  RNHostView,
+  TabView,
+  VStack,
+} from '@expo/ui/swift-ui';
 import {
   background,
   frame,
+  ignoreSafeArea,
   tabViewStyle,
   tint,
 } from '@expo/ui/swift-ui/modifiers';
@@ -18,6 +24,7 @@ const symbols = {
 } as const;
 const systemTabs = tabViewStyle({ type: 'automatic' });
 const fill = frame({ maxWidth: Infinity, maxHeight: Infinity });
+const bleed = [ignoreSafeArea({ edges: 'bottom' })];
 
 export function WorkspaceTabs({
   selected,
@@ -52,11 +59,13 @@ export function WorkspaceTabs({
             label={label}
             systemImage={symbols[key]}
           >
-            <RNHostView matchContents={false}>
-              <View style={{ flex: 1, backgroundColor: palette.bg }}>
-                {screens[key]}
-              </View>
-            </RNHostView>
+            <VStack modifiers={bleed}>
+              <RNHostView matchContents={false}>
+                <View style={{ flex: 1, backgroundColor: palette.bg }}>
+                  {screens[key]}
+                </View>
+              </RNHostView>
+            </VStack>
           </TabView.Tab>
         ))}
       </TabView>

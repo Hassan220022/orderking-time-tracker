@@ -88,7 +88,10 @@ export function ScreenBody({
       contentContainerStyle={{
         alignItems: 'center',
         paddingHorizontal: 16,
-        paddingVertical: 18,
+        paddingTop: 18,
+        // The iOS 26 tab bar floats over the scroll view; keep the last row
+        // scrollable clear of the glass bar and home indicator.
+        paddingBottom: Platform.OS === 'ios' ? 101 : 18,
       }}
       refreshControl={
         refresh ? (
