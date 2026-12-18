@@ -16,3 +16,6 @@ test-results/
 time-tracker-seed.sql
 seed.rendered.sql
 *.seed.generated.sql
+
+# Local agent tooling state
+.pi/
