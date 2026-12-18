@@ -8,6 +8,13 @@ Timekeeping for employees and one review workspace for managers. Clock in on the
 | **Manager dashboard**   | See who is clocked in, filter the team’s history, correct an entry with a note, approve it, plan shifts, and report hours, overtime, and late arrivals by day, week, or month.    |
 | **Shared API and data** | Authenticate both roles, record time on the server, enforce employee ownership and manager permissions, and store avatars and exports privately.                                  |
 
+## Demo recordings
+
+- [Connected app walkthrough (English MP4, 4 min 30 s)](https://drive.google.com/file/d/19a2Z2Fr3gq3ljUohHhErEvJSjWkI15ez/view?usp=drivesdk): employee clock-in, break, and clock-out; manager approval of the same entry; weekly report and transactional timekeeping code.
+- [Dashboard showcase (English MP4, 2 min 30 s)](https://drive.google.com/file/d/1mMGk0Q8LAjQSP7Gah_VFgVNdAeVWoV33/view?usp=drivesdk): live shift creation and editing, attendance report grouping, CSV download, and the shared report code.
+
+Both recordings use demo data and English voice-over. Recorded using the Expo web preview and React manager dashboard.
+
 ## Architecture
 
 ```mermaid
@@ -24,9 +31,9 @@ flowchart LR
 
 ## Quick start
 
-**Requirements:** Node.js 24 LTS, npm, and access to the intended Supabase test project. Install Xcode or Android Studio only if you want a native simulator/emulator. The Expo web preview works in a browser.
+**Requirements:** Node.js 24 LTS, npm, and a Supabase project for the backend. Install Xcode or Android Studio only if you want a native simulator/emulator. The Expo web preview works in a browser.
 
-1. **Set up Supabase.** For the existing review environment, use **OrderKing → Time_Tracker_Task** and the configuration supplied privately. The schema and demo fixtures are already there. Do not rerun them against an existing project blindly. For a fresh dedicated instance, follow the [migration and fixture setup](backend/README.md).
+1. **Set up Supabase.** Create a dedicated Supabase project and follow the [backend setup](backend/README.md) to apply the migration and render the demo seed. If you were provided credentials for a pre-seeded Supabase instance, skip migration/seeding and go straight to Step 2.
 2. **Install dependencies and prepare local configuration.** From this repository root:
 
    ```sh
@@ -53,7 +60,7 @@ flowchart LR
 
    Run `npm run ios` or `npm run android` from `mobile/` for the corresponding native target. Use a native development build to verify device permissions and delivery of local reminders. See the [mobile setup guide](mobile/README.md).
 
-5. **Try the connected workflow.** Sign into the mobile app as the synthetic employee and into the dashboard as the synthetic manager. Start and end a break inside a completed clock session, open that employee’s entry on the dashboard, then correct or approve it and download a weekly CSV. The synthetic test accounts are listed below. No application needs a Supabase service-role key.
+5. **Try the connected workflow.** Sign into the mobile app as the demo employee and into the dashboard as the demo manager. Start and end a break inside a completed clock session, open that employee’s entry on the dashboard, then correct or approve it and download a weekly CSV. The demo accounts are listed below. No application needs a Supabase service-role key.
 
 ## Demo accounts
 
@@ -62,7 +69,7 @@ flowchart LR
 | Employee (mobile)   | `employee1@time-tracker.example` |
 | Manager (dashboard) | `manager@time-tracker.example`   |
 
-Passwords are provided separately in the private reviewer handoff. For a new test project, [seed your own synthetic accounts](backend/README.md#demo-fixtures) instead.
+Passwords are provided separately in the private reviewer handoff. For a new test project, [seed your own demo accounts](backend/README.md#demo-fixtures) instead.
 
 ## Security and time rules
 
@@ -77,19 +84,12 @@ Passwords are provided separately in the private reviewer handoff. For a new tes
 npm ci && npm run format:check
 (cd backend && npm run typecheck && npm run build && npm test)
 (cd mobile && npm run typecheck && npm test && npm run export:web)
-(cd dashboard && npm run build && npx playwright install chromium && npm test)
+(cd dashboard && npm run typecheck && npm run build && npx playwright install chromium && npm test)
 ```
 
-Initial hosted checks covered role enforcement, clock and break transitions, corrections and approval, shifts, avatar access, and a stored CSV export. The audit fixes were tested with embedded PostgreSQL, HTTP and Chromium fixtures, and Expo web/iOS builds. The migration was verified on the dedicated hosted project. Physical-device behavior, password-email receipt, and automatic updates across two live Realtime clients were not verified. See the [verification log](docs/VERIFICATION.md) and [acceptance checklist](docs/ACCEPTANCE.md).
+Initial hosted checks covered role enforcement, clock and break transitions, corrections and approval, shifts, avatar access, and a stored CSV export. Automated tests cover embedded PostgreSQL (PGlite), Fastify HTTP routes, Playwright Chromium E2E flows, and Expo web/iOS builds. The migration was verified on the dedicated hosted project. See [docs/VERIFICATION.md](docs/VERIFICATION.md) for the full test scope and [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) for the acceptance checklist.
 
-The [two-role smoke script](scripts/smoke.mjs) defaults to read-only checks after sign-in. Keep `SMOKE_API_URL`, `SMOKE_EMPLOYEE_EMAIL`, `SMOKE_EMPLOYEE_PASSWORD`, `SMOKE_ADMIN_EMAIL`, and `SMOKE_ADMIN_PASSWORD` in the shell or an ignored local env file. Enable `SMOKE_MUTATE=1` only with dedicated synthetic accounts in the test environment.
-
-## Demo recordings
-
-- [Connected app walkthrough (English MP4, 4:30)](https://drive.google.com/file/d/19a2Z2Fr3gq3ljUohHhErEvJSjWkI15ez/view?usp=drivesdk): employee clock-in, break, and clock-out; manager approval of the same entry; weekly report and transactional timekeeping code.
-- [Dashboard strength showcase (English MP4, 2:30)](https://drive.google.com/file/d/1mMGk0Q8LAjQSP7Gah_VFgVNdAeVWoV33/view?usp=drivesdk): live shift creation and editing, attendance report grouping, CSV download, and the shared report code.
-
-Both recordings use synthetic data and English voice-over. The walkthrough shows the Expo web preview, not a native iPhone installation.
+The [two-role smoke script](scripts/smoke.mjs) defaults to read-only checks after sign-in. Keep `SMOKE_API_URL`, `SMOKE_EMPLOYEE_EMAIL`, `SMOKE_EMPLOYEE_PASSWORD`, `SMOKE_ADMIN_EMAIL`, and `SMOKE_ADMIN_PASSWORD` in the shell or an ignored local env file. Enable `SMOKE_MUTATE=1` only with dedicated demo accounts in the test environment.
 
 ## Repository guide
 
