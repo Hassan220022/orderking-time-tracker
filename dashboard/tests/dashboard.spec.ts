@@ -55,6 +55,9 @@ type MockOptions = {
   paginated?: boolean;
   overnight?: boolean;
   openEntry?: boolean;
+  exportDisposition?: string | (() => string | undefined);
+  failShiftSave?: string;
+  summaryHours?: number;
 };
 async function mock(page: Page, options: MockOptions | boolean = {}) {
   const {
@@ -64,6 +67,9 @@ async function mock(page: Page, options: MockOptions | boolean = {}) {
     paginated,
     overnight,
     openEntry,
+    exportDisposition,
+    failShiftSave,
+    summaryHours,
   } = typeof options === 'boolean' ? { employeeOnly: options } : options;
   let status = 'pending';
   let correctedClockOut: string | null = openEntry ? null : entry.clock_out;
@@ -87,7 +93,7 @@ async function mock(page: Page, options: MockOptions | boolean = {}) {
       'access-control-allow-origin': '*',
       'access-control-allow-headers': 'authorization, content-type',
       'access-control-allow-methods': 'GET, POST, PATCH, OPTIONS',
-      'access-control-expose-headers': 'Date',
+      'access-control-expose-headers': 'Date, Content-Disposition',
     };
     if (method === 'OPTIONS') {
       await route.fulfill({ status: 204, headers });
@@ -115,8 +121,14 @@ async function mock(page: Page, options: MockOptions | boolean = {}) {
       return;
     }
     if (path === '/reports/export') {
+      const disposition =
+        typeof exportDisposition === 'function'
+          ? exportDisposition()
+          : exportDisposition;
       await route.fulfill({
-        headers,
+        headers: disposition
+          ? { ...headers, 'content-disposition': disposition }
+          : headers,
         contentType: 'text/csv',
         body: 'period,hours\n' + today + ',8.5\n',
       });
@@ -197,6 +209,14 @@ async function mock(page: Page, options: MockOptions | boolean = {}) {
     }
     if (path === '/shifts') {
       if (method === 'POST') {
+        if (failShiftSave) {
+          await route.fulfill({
+            status: 400,
+            headers,
+            json: { message: failShiftSave },
+          });
+          return;
+        }
         const created = { id: 's2', status: 'scheduled', ...body };
         shifts.push(created);
         json = created;
@@ -224,14 +244,14 @@ async function mock(page: Page, options: MockOptions | boolean = {}) {
         items: [
           {
             period: url.searchParams.get('group_by') === 'week' ? week : today,
-            hours: 8.5,
+            hours: summaryHours ?? 8.5,
             overtime_hours: 0.5,
             late_arrivals: 1,
           },
         ],
         kpis: {
           clocked_in_now: 1,
-          hours_this_week: 8.5,
+          hours_this_week: summaryHours ?? 8.5,
           overtime_hours: 0.5,
           late_arrivals_today: 1,
         },
@@ -470,6 +490,8 @@ test('a temporary refresh failure keeps the correction form and typed work open'
     .fill('Retain note during temporary failure.');
   await dialog.getByRole('button', { name: 'Save correction' }).click();
   await expect(dialog.getByRole('alert')).toContainText('Refresh unavailable');
+  await expect(page.locator('.toast-error')).toHaveCount(0);
+  await expect(page.getByRole('alert')).toHaveCount(1);
   await expect(dialog.getByLabel('Correction note')).toHaveValue(
     'Retain note during temporary failure.',
   );
@@ -604,20 +626,27 @@ test('storage restrictions do not block sign-in or the theme switch', async ({
 });
 
 type Watch = { socket: WebSocketRoute; joinRef: string; topic: string };
+type AuthUpdate = { topic: string; token: unknown };
 async function realtimeFixture(page: Page, fail = false) {
   const joins: Watch[] = [];
+  const authUpdates: AuthUpdate[] = [];
+  const leaves: string[] = [];
   await page.routeWebSocket(
     'ws://127.0.0.1:4188/realtime/v1/websocket**',
     (socket) => {
       socket.onMessage((frame) => {
         if (typeof frame !== 'string') return;
-        const [joinRef, ref, topic, event] = JSON.parse(frame) as [
+        const [joinRef, ref, topic, event, payload] = JSON.parse(frame) as [
           string,
           string,
           string,
           string,
+          Record<string, unknown> | undefined,
         ];
         if (event === 'phx_join') joins.push({ socket, joinRef, topic });
+        if (event === 'phx_leave') leaves.push(topic);
+        if (event === 'access_token')
+          authUpdates.push({ topic, token: payload?.access_token });
         if (
           event === 'phx_join' ||
           event === 'heartbeat' ||
@@ -659,7 +688,7 @@ async function realtimeFixture(page: Page, fail = false) {
       });
     },
   );
-  return joins;
+  return { joins, authUpdates, leaves };
 }
 
 test('Realtime refreshes on change, skips polling while live, and uses distinct topics on revisit', async ({
@@ -667,7 +696,7 @@ test('Realtime refreshes on change, skips polling while live, and uses distinct 
 }) => {
   await page.clock.install();
   const calls = await mock(page);
-  const joins = await realtimeFixture(page);
+  const { joins } = await realtimeFixture(page);
   const summaries = () =>
     calls.filter((x) => x.path === '/reports/summary').length;
   await login(page);
@@ -754,4 +783,148 @@ test('manager can correct an unclosed entry but cannot approve it before the cor
   await expect(
     page.getByRole('button', { name: 'Approve entry for Salma Demo' }),
   ).toBeEnabled();
+});
+
+test('CSV export honors Content-Disposition filename and RFC 5987 filename*, falling back when blank', async ({
+  page,
+}) => {
+  const dispositions: (string | undefined)[] = [
+    'attachment; filename="attendance-2026-q2.csv"',
+    'attachment; filename="fallback.csv"; filename*=UTF-8\'\'cairo%20weekly%20report.csv',
+    'attachment; filename="   "',
+    undefined,
+  ];
+  await mock(page, {
+    exportDisposition: () => dispositions.shift(),
+  });
+  await login(page);
+  await page
+    .getByRole('button', { name: 'Shifts & reports', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Reports', exact: true }).click();
+  await expect(page.getByRole('table')).toBeVisible();
+
+  const exportButton = page.getByRole('button', {
+    name: 'Export CSV',
+    exact: true,
+  });
+  const [quoted] = await Promise.all([
+    page.waitForEvent('download'),
+    exportButton.click(),
+  ]);
+  expect(quoted.suggestedFilename()).toBe('attendance-2026-q2.csv');
+
+  const [rfc5987] = await Promise.all([
+    page.waitForEvent('download'),
+    exportButton.click(),
+  ]);
+  expect(rfc5987.suggestedFilename()).toBe('cairo weekly report.csv');
+
+  const fallbackName = `time-tracker-${week}-to-${addDays(week, 6)}.csv`;
+  const [blank] = await Promise.all([
+    page.waitForEvent('download'),
+    exportButton.click(),
+  ]);
+  expect(blank.suggestedFilename()).toBe(fallbackName);
+
+  const [absent] = await Promise.all([
+    page.waitForEvent('download'),
+    exportButton.click(),
+  ]);
+  expect(absent.suggestedFilename()).toBe(fallbackName);
+});
+
+test('Realtime updates auth on token rotation without resubscribing the channel', async ({
+  page,
+}) => {
+  let expireOldToken = false;
+  const calls = await mock(page, {
+    authorize: ({ path, token }) =>
+      expireOldToken &&
+      path === '/reports/summary' &&
+      token === 'Bearer test-token'
+        ? 401
+        : undefined,
+  });
+  const { joins, authUpdates, leaves } = await realtimeFixture(page);
+  await login(page);
+  await expect(page.getByText('Live', { exact: true })).toBeVisible();
+  await expect
+    .poll(() => calls.filter((x) => x.path === '/reports/summary').length)
+    .toBeGreaterThanOrEqual(2);
+
+  const joinsBefore = joins.length;
+  const leavesBefore = leaves.length;
+  const channel = joins.at(-1)!;
+  expireOldToken = true;
+
+  channel.socket.send(
+    JSON.stringify([
+      channel.joinRef,
+      null,
+      channel.topic,
+      'postgres_changes',
+      {
+        ids: [1],
+        data: {
+          schema: 'public',
+          table: 'time_entries',
+          type: 'UPDATE',
+          record: { id: 'e1' },
+          columns: [],
+        },
+      },
+    ]),
+  );
+
+  await expect
+    .poll(() => calls.filter((x) => x.path === '/auth/refresh').length)
+    .toBe(1);
+  await expect
+    .poll(() =>
+      authUpdates.some(
+        (u) => u.topic === channel.topic && u.token === 'new-token',
+      ),
+    )
+    .toBe(true);
+  expect(joins).toHaveLength(joinsBefore);
+  expect(leaves).toHaveLength(leavesBefore);
+  await expect(page.getByText('Live', { exact: true })).toBeVisible();
+});
+
+test('planner save errors stay inline without a duplicate toast and chart aria-labels round hours', async ({
+  page,
+}) => {
+  await mock(page, {
+    failShiftSave: 'Shift overlaps an existing assignment.',
+    summaryHours: 8.3333333333,
+  });
+  await login(page);
+  await expect(
+    page.getByRole('heading', { name: 'Workforce overview' }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole('list', { name: 'Total recorded hours by day' })
+      .getByRole('listitem', { name: /: 8\.3 hours$/ }),
+  ).toBeVisible();
+
+  await page
+    .getByRole('button', { name: 'Shifts & reports', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'New shift' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog
+    .getByRole('combobox', { name: 'Employee', exact: true })
+    .selectOption('worker-1');
+  await dialog.getByLabel('Planned start').fill(today + 'T17:30');
+  await dialog.getByLabel('Planned end').fill(today + 'T19:30');
+  await dialog.getByLabel('Location').fill('Branch 2');
+  await dialog.getByRole('button', { name: 'Create shift' }).click();
+
+  await expect(dialog.getByRole('alert')).toContainText(
+    'Shift overlaps an existing assignment.',
+  );
+  await expect(page.locator('.toast-error')).toHaveCount(0);
+  await expect(page.getByRole('alert')).toHaveCount(1);
 });
